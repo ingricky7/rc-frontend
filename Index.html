@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RC MultiServices Global</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://js.stripe.com/v3/"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            black: '#0A0A0A',
+                            gold: '#D4AF37',
+                            goldHover: '#F3C335',
+                            blue: '#1D4ED8',
+                            blueHover: '#1E3A8A',
+                            light: '#F8FAFC'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8FAFC;
+        }
+
+        .page-view {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .page-view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Smooth scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D4AF37;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #1D4ED8;
+        }
+
+        /* Loading Overlay */
+        #loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 10, 10, 0.8);
+            z-index: 9999;
+            align-items: center; justify-content: center;
+            flex-direction: column;
+        }
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top: 4px solid #D4AF37;
+            width: 50px; height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="text-gray-800 flex flex-col min-h-screen">
+
+    <div id="loading-overlay">
+        <div class="spinner mb-4"></div>
+        <h2 class="text-white text-xl font-bold">N ap konekte ak sèvè peman an...</h2>
+        <p class="text-gray-400 mt-2 max-w-md text-center">Tanpri pasyante yon ti moman.</p>
+    </div>
+
+    <nav class="bg-brand-black text-white sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <div class="flex-shrink-0 flex items-center cursor-pointer" onclick="navigate('home')">
+                    <span class="text-2xl font-bold tracking-wider text-white">RC <span class="text-brand-gold">Global</span></span>
+                </div>
+
+                <div class="hidden md:flex space-x-8 items-center">
+                    <a href="#" onclick="navigate('home')" class="nav-link hover:text-brand-gold transition text-sm font-medium" data-i18n="nav_home">Home</a>
+                    <a href="#" onclick="navigate('shop')" class="nav-link hover:text-brand-gold transition text-sm font-medium" data-i18n="nav_shop">Shop</a>
+                    <a href="#" onclick="navigate('courses')" class="nav-link hover:text-brand-gold transition text-sm font-medium" data-i18n="nav_courses">Courses</a>
+                    <a href="#" onclick="navigate('services')" class="nav-link hover:text-brand-gold transition text-sm font-medium" data-i18n="nav_services">Services</a>
+                    <a href="#" onclick="navigate('about')" class="nav-link hover:text-brand-gold transition text-sm font-medium" data-i18n="nav_about">About</a>
+                    <a href="#" onclick="navigate('contact')" class="nav-link hover:text-brand-gold transition text-sm font-medium" data-i18n="nav_contact">Contact</a>
+                    
+                    <div class="relative group">
+                        <button class="flex items-center space-x-1 hover:text-brand-gold transition text-sm font-medium focus:outline-none">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <span id="current-lang">EN</span>
+                        </button>
+                        <div class="absolute right-0 mt-2 w-32 bg-white rounded-md shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition duration-300 overflow-hidden">
+                            <button onclick="setLanguage('en')" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-brand-blue hover:text-white transition">🇺🇸 English</button>
+                            <button onclick="setLanguage('fr')" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-brand-blue hover:text-white transition">🇫🇷 Français</button>
+                            <button onclick="setLanguage('ht')" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-brand-blue hover:text-white transition">🇭🇹 Kreyòl</button>
+                            <button onclick="setLanguage('es')" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-brand-blue hover:text-white transition">🇪🇸 Español</button>
+                        </div>
+                    </div>
+
+                    <button onclick="navigate('login')" class="bg-brand-gold hover:bg-brand-goldHover text-brand-black px-5 py-2 rounded-md font-semibold transition duration-300 shadow-md" data-i18n="nav_login">Login</button>
+                </div>
+
+                <div class="md:hidden flex items-center">
+                    <button id="mobile-menu-btn" class="text-white hover:text-brand-gold focus:outline-none">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="mobile-menu" class="hidden md:hidden bg-brand-black border-t border-gray-800">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <a href="#" onclick="navigate('home'); toggleMobileMenu();" class="block px-3 py-2 text-base font-medium hover:text-brand-gold transition" data-i18n="nav_home">Home</a>
+                <a href="#" onclick="navigate('shop'); toggleMobileMenu();" class="block px-3 py-2 text-base font-medium hover:text-brand-gold transition" data-i18n="nav_shop">Shop</a>
+                <a href="#" onclick="navigate('courses'); toggleMobileMenu();" class="block px-3 py-2 text-base font-medium hover:text-brand-gold transition" data-i18n="nav_courses">Courses</a>
+                <a href="#" onclick="navigate('services'); toggleMobileMenu();" class="block px-3 py-2 text-base font-medium hover:text-brand-gold transition" data-i18n="nav_services">Services</a>
+                <a href="#" onclick="navigate('about'); toggleMobileMenu();" class="block px-3 py-2 text-base font-medium hover:text-brand-gold transition" data-i18n="nav_about">About</a>
+                <a href="#" onclick="navigate('contact'); toggleMobileMenu();" class="block px-3 py-2 text-base font-medium hover:text-brand-gold transition" data-i18n="nav_contact">Contact</a>
+                
+                <div class="border-t border-gray-700 pt-2 mt-2">
+                    <p class="px-3 text-xs text-gray-400 uppercase tracking-wider mb-2" data-i18n="lang_select">Select Language</p>
+                    <div class="flex space-x-4 px-3">
+                        <button onclick="setLanguage('en'); toggleMobileMenu();" class="text-xl">🇺🇸</button>
+                        <button onclick="setLanguage('fr'); toggleMobileMenu();" class="text-xl">🇫🇷</button>
+                        <button onclick="setLanguage('ht'); toggleMobileMenu();" class="text-xl">🇭🇹</button>
+                        <button onclick="setLanguage('es'); toggleMobileMenu();" class="text-xl">🇪🇸</button>
+                    </div>
+                </div>
+                
+                <button onclick="navigate('login'); toggleMobileMenu();" class="mt-4 w-full bg-brand-gold hover:bg-brand-goldHover text-brand-black px-5 py-3 rounded-md font-bold transition duration-300" data-i18n="nav_login">Login</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow">
+
+        <div id="page-home" class="page-view active">
+            <section class="relative bg-brand-black text-white py-24 lg:py-32 overflow-hidden">
+                <div class="absolute inset-0 opacity-20">
+                    <div class="absolute inset-0 bg-gradient-to-r from-brand-blue to-transparent"></div>
+                    <svg class="absolute right-0 top-0 h-full w-1/2 transform translate-x-1/3" fill="none" viewBox="0 0 404 784">
+                        <defs><pattern id="pattern" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><rect x="0" y="0" width="4" height="4" fill="currentColor"></rect></pattern></defs>
+                        <rect width="404" height="784" fill="url(#pattern)"></rect>
+                    </svg>
+                </div>
+                <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center lg:text-left flex flex-col lg:flex-row items-center">
+                    <div class="lg:w-1/2">
+                        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-6">
+                            <span class="block text-white" data-i18n="hero_title">From Knowledge</span>
+                            <span class="block text-brand-gold" data-i18n="hero_title_2">To Income</span>
+                        </h1>
+                        <p class="mt-4 max-w-2xl text-lg sm:text-xl text-gray-300 mb-8 mx-auto lg:mx-0" data-i18n="hero_subtitle">
+                            Unlock your potential with premium digital books, expert online courses, and top-tier business consulting services tailored for a global market.
+                        </p>
+                        <div class="flex flex-col sm:flex-row justify-center lg:justify-start space-y-4 sm:space-y-0 sm:space-x-4">
+                            <button onclick="navigate('shop')" class="bg-brand-gold hover:bg-brand-goldHover text-brand-black px-8 py-3 rounded-full font-bold text-lg transition duration-300 shadow-lg" data-i18n="btn_buy_books">Buy Books</button>
+                            <button onclick="navigate('courses')" class="bg-transparent border-2 border-brand-blue text-white hover:bg-brand-blue px-8 py-3 rounded-full font-bold text-lg transition duration-300" data-i18n="btn_view_courses">View Courses</button>
+                        </div>
+                    </div>
+                    <div class="hidden lg:block lg:w-1/2 mt-12 lg:mt-0 pl-10">
+                        <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80" alt="Team working" class="rounded-lg shadow-2xl border-4 border-brand-blue/30 transform hover:scale-105 transition duration-500">
+                    </div>
+                </div>
+            </section>
+
+            <section class="py-20 bg-white">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-16">
+                        <h2 class="text-3xl font-bold text-brand-black mb-4" data-i18n="features_title">Why Choose RC MultiServices?</h2>
+                        <div class="w-24 h-1 bg-brand-gold mx-auto rounded"></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+                        <div class="text-center p-6 rounded-xl border border-gray-100 shadow-sm hover:shadow-xl transition duration-300 group">
+                            <div class="w-16 h-16 mx-auto bg-blue-50 text-brand-blue rounded-full flex items-center justify-center mb-6 group-hover:bg-brand-blue group-hover:text-white transition">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                            </div>
+                            <h3 class="text-xl font-bold mb-3 text-brand-black" data-i18n="feat1_title">Premium Digital Resources</h3>
+                            <p class="text-gray-600" data-i18n="feat1_desc">High-quality eBooks and guides designed to give you actionable business insights.</p>
+                        </div>
+                        <div class="text-center p-6 rounded-xl border border-gray-100 shadow-sm hover:shadow-xl transition duration-300 group">
+                            <div class="w-16 h-16 mx-auto bg-blue-50 text-brand-blue rounded-full flex items-center justify-center mb-6 group-hover:bg-brand-blue group-hover:text-white transition">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            </div>
+                            <h3 class="text-xl font-bold mb-3 text-brand-black" data-i18n="feat2_title">Expert Video Training</h3>
+                            <p class="text-gray-600" data-i18n="feat2_desc">Learn at your own pace with comprehensive, step-by-step video courses.</p>
+                        </div>
+                        <div class="text-center p-6 rounded-xl border border-gray-100 shadow-sm hover:shadow-xl transition duration-300 group">
+                            <div class="w-16 h-16 mx-auto bg-blue-50 text-brand-blue rounded-full flex items-center justify-center mb-6 group-hover:bg-brand-blue group-hover:text-white transition">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                            </div>
+                            <h3 class="text-xl font-bold mb-3 text-brand-black" data-i18n="feat3_title">Global Consulting</h3>
+                            <p class="text-gray-600" data-i18n="feat3_desc">1-on-1 business coaching and web services to scale your brand internationally.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="py-20 bg-brand-light">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <h2 class="text-3xl font-bold text-center text-brand-black mb-12" data-i18n="testi_title">What Our Clients Say</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        <div class="bg-white p-8 rounded-2xl shadow-md border-t-4 border-brand-gold">
+                            <div class="flex items-center mb-4 text-brand-gold">
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                            </div>
+                            <p class="text-gray-600 mb-6 italic">"The marketing eBook completely changed how I run my online store. Sales are up 40% this month!"</p>
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-gray-300 rounded-full mr-4 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-4.0.3&w=100&q=80')"></div>
+                                <div>
+                                    <h4 class="font-bold text-sm">Sarah Jenkins</h4>
+                                    <p class="text-xs text-gray-500">Entrepreneur, USA</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-8 rounded-2xl shadow-md border-t-4 border-brand-blue">
+                             <div class="flex items-center mb-4 text-brand-gold">
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                            </div>
+                            <p class="text-gray-600 mb-6 italic">"RC MultiServices created an incredible website for my business. Very professional and fast delivery."</p>
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-gray-300 rounded-full mr-4 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&w=100&q=80')"></div>
+                                <div>
+                                    <h4 class="font-bold text-sm">Marc Antoine</h4>
+                                    <p class="text-xs text-gray-500">Startup Founder, Haiti</p>
+                                </div>
+                            </div>
+                        </div>
+                         <div class="bg-white p-8 rounded-2xl shadow-md border-t-4 border-brand-gold hidden md:block">
+                             <div class="flex items-center mb-4 text-brand-gold">
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                            </div>
+                            <p class="text-gray-600 mb-6 italic">"The courses are well structured. I went from zero knowledge to landing my first freelance client in 2 months."</p>
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-gray-300 rounded-full mr-4 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&w=100&q=80')"></div>
+                                <div>
+                                    <h4 class="font-bold text-sm">Camille Dubois</h4>
+                                    <p class="text-xs text-gray-500">Student, France</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div id="page-shop" class="page-view py-16">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h1 class="text-4xl font-extrabold text-brand-black" data-i18n="shop_title">Digital Library</h1>
+                    <p class="mt-4 text-xl text-gray-500" data-i18n="shop_subtitle">Premium eBooks to accelerate your growth.</p>
+                </div>
+
+                <div class="mb-16">
+                    <div class="bg-gradient-to-r from-brand-black to-gray-900 rounded-2xl shadow-xl overflow-hidden border border-brand-gold/20 p-8">
+                        <div class="flex flex-col md:flex-row items-center justify-between">
+                            
+                            <div class="flex items-center space-x-6 mb-6 md:mb-0">
+                                <div class="w-16 h-16 bg-brand-gold/10 rounded-full flex items-center justify-center shadow-inner">
+                                    <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24px" height="24px" viewBox="0 0 14 16" version="1.1">
+                                        <g id="Flow" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                            <g id="0-Default" transform="translate(-121.000000, -40.000000)" fill="#D4AF37">
+                                                <path d="M127,50 L126,50 C123.238576,50 121,47.7614237 121,45 C121,42.2385763 123.238576,40 126,40 L135,40 L135,56 L133,56 L133,42 L129,42 L129,56 L127,56 L127,50 Z M127,48 L127,42 L126,42 C124.343146,42 123,43.3431458 123,45 C123,46.6568542 124.343146,48 126,48 L127,48 Z" id="Pilcrow"/>
+                                            </g>
+                                        </g>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="text-2xl font-bold text-white" data-i18n="starter_plan_title">Starter Plan</h3>
+                                    <h5 class="text-xl font-medium text-brand-gold mt-1" data-i18n="starter_plan_price">$20.00 / month</h5>
+                                    <p class="text-sm text-gray-400 mt-2 max-w-sm" data-i18n="starter_plan_desc">Subscribe today for unlimited access to all basic resources and community support.</p>
+                                </div>
+                            </div>
+                            
+                            <form action="https://rc-backend-sigma.vercel.app/api/payment/create-checkout-session" method="POST" class="w-full md:w-auto" onsubmit="document.getElementById('loading-overlay').style.display='flex'">
+                                <input type="hidden" name="lookup_key" value="{{PRICE_LOOKUP_KEY}}" />
+                                <button id="checkout-and-portal-button" type="submit" class="w-full md:w-auto bg-brand-gold hover:bg-brand-goldHover text-brand-black px-8 py-4 rounded-lg font-bold text-lg transition shadow-lg flex justify-center items-center">
+                                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                                    <span data-i18n="btn_checkout_starter">Checkout Subscription</span>
+                                </button>
+                            </form>
+                            
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
+                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 hover:shadow-2xl transition duration-300 group">
+                        <div class="h-64 bg-gray-200 relative overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1589829085413-56de8ae18c73?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Book Cover" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                            <div class="absolute top-4 right-4 bg-brand-gold text-brand-black font-bold px-3 py-1 rounded-full text-sm">PDF</div>
+                        </div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <h3 class="text-xl font-bold text-brand-black">The Entrepreneur's Guide</h3>
+                                <span class="text-xl font-extrabold text-brand-blue">$24.99</span>
+                            </div>
+                            <p class="text-gray-600 mb-6 text-sm line-clamp-3">A complete A-Z guide on starting, managing, and scaling a digital business from anywhere in the world.</p>
+                            <button onclick="handleCheckout('The Entrepreneur\'s Guide', 24.99)" class="w-full bg-brand-black hover:bg-gray-800 text-white py-3 rounded-lg font-semibold flex justify-center items-center transition shadow-md" data-i18n="btn_buy_now">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                                Buy Now
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 hover:shadow-2xl transition duration-300 group">
+                        <div class="h-64 bg-gray-200 relative overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1554415707-6e8cfc93fe23?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Book Cover" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                            <div class="absolute top-4 right-4 bg-brand-gold text-brand-black font-bold px-3 py-1 rounded-full text-sm">PDF</div>
+                        </div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <h3 class="text-xl font-bold text-brand-black">Marketing Mastery 2026</h3>
+                                <span class="text-xl font-extrabold text-brand-blue">$19.99</span>
+                            </div>
+                            <p class="text-gray-600 mb-6 text-sm line-clamp-3">Discover the latest strategies in digital marketing, SEO, and social media advertising to dominate your niche.</p>
+                            <button onclick="handleCheckout('Marketing Mastery 2026', 19.99)" class="w-full bg-brand-black hover:bg-gray-800 text-white py-3 rounded-lg font-semibold flex justify-center items-center transition shadow-md" data-i18n="btn_buy_now">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                                Buy Now
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 hover:shadow-2xl transition duration-300 group">
+                        <div class="h-64 bg-gray-200 relative overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1579621970588-a35d0e7ab9b6?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Book Cover" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                            <div class="absolute top-4 right-4 bg-brand-gold text-brand-black font-bold px-3 py-1 rounded-full text-sm">PDF</div>
+                        </div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <h3 class="text-xl font-bold text-brand-black">Financial Freedom</h3>
+                                <span class="text-xl font-extrabold text-brand-blue">$29.99</span>
+                            </div>
+                            <p class="text-gray-600 mb-6 text-sm line-clamp-3">Learn personal finance, investment basics, and how to create multiple streams of passive income.</p>
+                            <button onclick="handleCheckout('Financial Freedom', 29.99)" class="w-full bg-brand-black hover:bg-gray-800 text-white py-3 rounded-lg font-semibold flex justify-center items-center transition shadow-md" data-i18n="btn_buy_now">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                                Buy Now
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-courses" class="page-view py-16 bg-brand-light">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h1 class="text-4xl font-extrabold text-brand-black" data-i18n="courses_title">Online Training</h1>
+                    <p class="mt-4 text-xl text-gray-500" data-i18n="courses_subtitle">Master new skills with our expert-led video courses.</p>
+                </div>
+
+                <div class="space-y-12">
+                    <div class="bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row border border-gray-100">
+                        <div class="md:w-2/5 relative bg-gray-900 flex items-center justify-center group cursor-pointer">
+                            <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Video Placeholder" class="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-40 transition">
+                            <div class="w-16 h-16 bg-brand-gold rounded-full flex items-center justify-center z-10 group-hover:scale-110 transition shadow-lg text-white pl-1">
+                                <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
+                            </div>
+                        </div>
+                        <div class="p-8 md:w-3/5 flex flex-col justify-center">
+                            <div class="flex items-center space-x-2 mb-3">
+                                <span class="bg-blue-100 text-brand-blue text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide">Business</span>
+                                <span class="text-sm text-gray-500">12 Modules • 4 Hours</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-brand-black mb-4">The Startup Crash Course</h3>
+                            <p class="text-gray-600 mb-6 leading-relaxed">Everything you need to know to launch a successful startup. From validating your idea to securing your first 100 paying customers.</p>
+                            <div class="flex flex-col sm:flex-row items-center justify-between border-t border-gray-100 pt-6 mt-auto">
+                                <span class="text-3xl font-extrabold text-brand-black mb-4 sm:mb-0">$99</span>
+                                <button onclick="handleCheckout('The Startup Crash Course', 99.00)" class="w-full sm:w-auto bg-brand-blue hover:bg-brand-blueHover text-white px-8 py-3 rounded-lg font-semibold transition shadow-md" data-i18n="btn_enroll">Enroll Now</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row border border-gray-100">
+                        <div class="md:w-2/5 relative bg-gray-900 flex items-center justify-center group cursor-pointer">
+                            <img src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Video Placeholder" class="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-40 transition">
+                            <div class="w-16 h-16 bg-brand-gold rounded-full flex items-center justify-center z-10 group-hover:scale-110 transition shadow-lg text-white pl-1">
+                                <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
+                            </div>
+                        </div>
+                        <div class="p-8 md:w-3/5 flex flex-col justify-center">
+                            <div class="flex items-center space-x-2 mb-3">
+                                <span class="bg-blue-100 text-brand-blue text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide">Technology</span>
+                                <span class="text-sm text-gray-500">20 Modules • 8 Hours</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-brand-black mb-4">Web Development Basics</h3>
+                            <p class="text-gray-600 mb-6 leading-relaxed">Learn HTML, CSS, and modern JavaScript to build stunning, responsive websites. Perfect for beginners and non-technical founders.</p>
+                            <div class="flex flex-col sm:flex-row items-center justify-between border-t border-gray-100 pt-6 mt-auto">
+                                <span class="text-3xl font-extrabold text-brand-black mb-4 sm:mb-0">$149</span>
+                                <button onclick="handleCheckout('Web Development Basics', 149.00)" class="w-full sm:w-auto bg-brand-blue hover:bg-brand-blueHover text-white px-8 py-3 rounded-lg font-semibold transition shadow-md" data-i18n="btn_enroll">Enroll Now</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-services" class="page-view py-16">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <h1 class="text-4xl font-extrabold text-brand-black" data-i18n="services_title">Professional Services</h1>
+                    <p class="mt-4 text-xl text-gray-500" data-i18n="services_subtitle">Tailored solutions to elevate your brand globally.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="bg-brand-black text-white p-8 rounded-2xl shadow-xl border border-gray-800 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-4 opacity-10">
+                            <svg class="w-32 h-32" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"></path></svg>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-4 text-brand-gold relative z-10">Business Consulting</h3>
+                        <p class="text-gray-400 mb-8 relative z-10">Strategic planning, market analysis, and growth modeling to scale your operations securely and efficiently.</p>
+                        <ul class="space-y-3 mb-8 text-gray-300 relative z-10">
+                            <li class="flex items-center"><svg class="w-5 h-5 text-brand-gold mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Growth Strategy</li>
+                            <li class="flex items-center"><svg class="w-5 h-5 text-brand-gold mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Financial Modeling</li>
+                            <li class="flex items-center"><svg class="w-5 h-5 text-brand-gold mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Risk Management</li>
+                        </ul>
+                        <button onclick="navigate('contact')" class="w-full bg-white text-brand-black hover:bg-gray-200 py-3 rounded-lg font-bold transition relative z-10" data-i18n="btn_book_now">Book Now</button>
+                    </div>
+
+                    <div class="bg-brand-blue text-white p-8 rounded-2xl shadow-xl relative overflow-hidden transform md:-translate-y-4">
+                        <div class="absolute top-0 right-0 p-4 opacity-10">
+                            <svg class="w-32 h-32" fill="currentColor" viewBox="0 0 24 24"><path d="M4 6h16v12H4z" opacity=".3"></path><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12zM12 9l-4 4h3v3h2v-3h3z"></path></svg>
+                        </div>
+                        <div class="absolute top-0 inset-x-0 h-2 bg-brand-gold"></div>
+                        <h3 class="text-2xl font-bold mb-4 relative z-10">Website Creation</h3>
+                        <p class="text-blue-100 mb-8 relative z-10">Custom, high-converting websites and eCommerce platforms built on modern web technologies.</p>
+                        <ul class="space-y-3 mb-8 text-blue-50 relative z-10">
+                            <li class="flex items-center"><svg class="w-5 h-5 text-brand-gold mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Custom UI/UX Design</li>
+                            <li class="flex items-center"><svg class="w-5 h-5 text-brand-gold mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> eCommerce Integration</li>
+                            <li class="flex items-center"><svg class="w-5 h-5 text-brand-gold mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> SEO Optimization</li>
+                        </ul>
+                        <button onclick="navigate('contact')" class="w-full bg-brand-gold hover:bg-brand-goldHover text-brand-black py-3 rounded-lg font-bold transition shadow-lg relative z-10" data-i18n="btn_book_now">Book Now</button>
+                    </div>
+
+                    <div class="bg-white text-brand-black p-8 rounded-2xl shadow-xl border border-gray-200 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-4 opacity-5">
+                            <svg class="w-32 h-32" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path></svg>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-4 text-brand-blue relative z-10">Life & Career Coaching</h3>
+                        <p class="text-gray-600 mb-8 relative z-10">Personalized mentoring to help you overcome mental barriers, set actionable goals, and achieve success.</p>
+                        <ul class="space-y-3 mb-8 text-gray-700 relative z-10">
+                            <li class="flex items-center"><svg class="w-5 h-5 text-brand-blue mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> 1-on-1 Sessions</li>
+                            <li class="flex items-center"><svg class="w-5 h-5 text-brand-blue mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Goal Setting Frameworks</li>
+                            <li class="flex items-center"><svg class="w-5 h-5 text-brand-blue mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Accountability Tracking</li>
+                        </ul>
+                        <button onclick="navigate('contact')" class="w-full bg-brand-black hover:bg-gray-800 text-white py-3 rounded-lg font-bold transition relative z-10" data-i18n="btn_book_now">Book Now</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-about" class="page-view py-16 bg-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="lg:flex lg:items-center lg:justify-between">
+                    <div class="lg:w-1/2 pr-8">
+                        <h1 class="text-4xl font-extrabold text-brand-black mb-6" data-i18n="about_title">Our Story</h1>
+                        <div class="w-20 h-1 bg-brand-gold mb-8"></div>
+                        <p class="text-lg text-gray-600 mb-6 leading-relaxed">
+                            RC MultiServices Global was founded with a singular mission: to democratize access to premium business education, tools, and consulting services worldwide. Breaking language barriers, we provide resources in English, French, Spanish, and Haitian Creole.
+                        </p>
+                        <p class="text-lg text-gray-600 mb-8 leading-relaxed">
+                            We believe that knowledge is the ultimate currency. Whether you are reading one of our digital books, taking an interactive course, or working directly with our consultants, our goal is to help you transform that knowledge into sustainable income and growth.
+                        </p>
+                        
+                        <div class="bg-brand-light p-6 border-l-4 border-brand-blue rounded-r-lg">
+                            <h3 class="text-xl font-bold text-brand-black mb-2" data-i18n="mission_title">Our Mission</h3>
+                            <p class="text-gray-600">To empower entrepreneurs and professionals globally by providing accessible, high-quality digital products and tailored consulting services.</p>
+                        </div>
+                    </div>
+                    <div class="lg:w-1/2 mt-12 lg:mt-0 relative">
+                        <div class="absolute inset-0 bg-brand-gold transform translate-x-4 translate-y-4 rounded-lg z-0"></div>
+                        <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="About RC MultiServices" class="relative z-10 rounded-lg shadow-xl w-full object-cover">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-contact" class="page-view py-16">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h1 class="text-4xl font-extrabold text-brand-black" data-i18n="contact_title">Get in Touch</h1>
+                    <p class="mt-4 text-xl text-gray-500" data-i18n="contact_subtitle">We'd love to hear from you. Reach out today.</p>
+                </div>
+
+                <div class="flex flex-col lg:flex-row bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
+                    <div class="lg:w-1/3 bg-brand-black text-white p-10 flex flex-col justify-between relative overflow-hidden">
+                        <div class="absolute inset-0 opacity-10">
+                            </div>
+                        <div class="relative z-10">
+                            <h3 class="text-2xl font-bold mb-6 text-brand-gold">Contact Information</h3>
+                            <div class="space-y-6">
+                                <div class="flex items-start">
+                                    <svg class="w-6 h-6 text-brand-gold mr-4 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                                    <div>
+                                        <p class="font-medium text-gray-300 text-sm uppercase tracking-wider mb-1">Email Us</p>
+                                        <p class="text-lg">contact@rcmultiservices.com</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start">
+                                    <svg class="w-6 h-6 text-brand-gold mr-4 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                                    <div>
+                                        <p class="font-medium text-gray-300 text-sm uppercase tracking-wider mb-1">Call Us / WhatsApp</p>
+                                        <p class="text-lg">+1 (555) 123-4567</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-12 relative z-10">
+                            <a href="https://wa.me/15551234567" target="_blank" class="w-full bg-[#25D366] hover:bg-[#1EBE5A] text-white py-3 px-4 rounded-lg font-bold transition flex items-center justify-center shadow-lg">
+                                <svg class="w-6 h-6 mr-2" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.347-.272.297-1.04 1.016-1.04 2.479 0 1.463 1.065 2.876 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+                                Message on WhatsApp
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <div class="lg:w-2/3 p-10">
+                        <form onsubmit="event.preventDefault(); alert('Message sent successfully! (UI Mockup)');" class="space-y-6">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+                                    <input type="text" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-brand-blue outline-none transition">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+                                    <input type="text" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-brand-blue outline-none transition">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+                                <input type="email" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-brand-blue outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Message</label>
+                                <textarea rows="4" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-brand-blue outline-none transition"></textarea>
+                            </div>
+                            <button type="submit" class="w-full bg-brand-blue hover:bg-brand-blueHover text-white py-4 rounded-lg font-bold text-lg transition shadow-lg" data-i18n="btn_send">Send Message</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-login" class="page-view py-16 bg-brand-light flex items-center justify-center min-h-[calc(100vh-200px)]">
+            <div class="max-w-md w-full px-4">
+                <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
+                    <div class="bg-brand-black p-6 text-center">
+                        <span class="text-3xl font-bold tracking-wider text-white">RC <span class="text-brand-gold">Global</span></span>
+                        <p class="text-gray-400 mt-2 text-sm" data-i18n="login_subtitle">Sign in to your account</p>
+                    </div>
+                    <div class="p-8">
+                        <form onsubmit="event.preventDefault(); navigate('home');" class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                <input type="email" placeholder="you@example.com" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-brand-blue outline-none transition" required>
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-2">
+                                    <label class="block text-sm font-medium text-gray-700">Password</label>
+                                    <a href="#" class="text-xs text-brand-blue hover:underline">Forgot password?</a>
+                                </div>
+                                <input type="password" placeholder="••••••••" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-brand-blue outline-none transition" required>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="checkbox" id="remember" class="h-4 w-4 text-brand-blue focus:ring-brand-blue border-gray-300 rounded">
+                                <label for="remember" class="ml-2 block text-sm text-gray-700">Remember me</label>
+                            </div>
+                            <button type="submit" class="w-full bg-brand-gold hover:bg-brand-goldHover text-brand-black py-3 rounded-lg font-bold transition shadow-md" data-i18n="btn_signin">Sign In</button>
+                        </form>
+                        <div class="mt-6 text-center text-sm text-gray-600">
+                            Don't have an account? <a href="#" onclick="alert('Registration flow to be implemented')" class="text-brand-blue font-semibold hover:underline">Sign up</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-brand-black text-gray-400 py-12 border-t border-gray-800 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+                <div class="col-span-1 md:col-span-1">
+                    <span class="text-2xl font-bold tracking-wider text-white mb-4 block">RC <span class="text-brand-gold">Global</span></span>
+                    <p class="text-sm">From Knowledge to Income. Your global partner in digital business success.</p>
+                </div>
+                <div>
+                    <h4 class="text-white font-semibold mb-4 uppercase text-sm tracking-wider">Platform</h4>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="#" onclick="navigate('shop')" class="hover:text-brand-gold transition">Digital Shop</a></li>
+                        <li><a href="#" onclick="navigate('courses')" class="hover:text-brand-gold transition">Online Courses</a></li>
+                        <li><a href="#" onclick="navigate('services')" class="hover:text-brand-gold transition">Consulting Services</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-semibold mb-4 uppercase text-sm tracking-wider">Company</h4>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="#" onclick="navigate('about')" class="hover:text-brand-gold transition">About Us</a></li>
+                        <li><a href="#" onclick="navigate('contact')" class="hover:text-brand-gold transition">Contact</a></li>
+                        <li><a href="#" class="hover:text-brand-gold transition">Privacy Policy</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-semibold mb-4 uppercase text-sm tracking-wider">Follow Us</h4>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/></svg>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 pt-8 text-center text-sm">
+                <p>&copy; 2026 RC MultiServices Global. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // --- 1. Router Logic ---
+        function navigate(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page-view').forEach(page => {
+                page.classList.remove('active');
+            });
+            // Show target page
+            document.getElementById('page-' + pageId).classList.add('active');
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            // Update active nav link color
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('text-brand-gold');
+                if(link.getAttribute('onclick').includes(pageId)) {
+                    link.classList.add('text-brand-gold');
+                }
+            });
+        }
+
+        // Mobile menu toggle
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+        document.getElementById('mobile-menu-btn').addEventListener('click', toggleMobileMenu);
+
+        // --- 2. Multi-Language System (i18n) ---
+        const translations = {
+            en: {
+                nav_home: "Home", nav_shop: "Shop", nav_courses: "Courses", nav_services: "Services", nav_about: "About", nav_contact: "Contact", nav_login: "Login",
+                hero_title: "From Knowledge", hero_title_2: "To Income", hero_subtitle: "Unlock your potential with premium digital books, expert online courses, and top-tier business consulting services tailored for a global market.",
+                btn_buy_books: "Buy Books", btn_view_courses: "View Courses",
+                features_title: "Why Choose RC MultiServices?",
+                feat1_title: "Premium Digital Resources", feat1_desc: "High-quality eBooks and guides designed to give you actionable business insights.",
+                feat2_title: "Expert Video Training", feat2_desc: "Learn at your own pace with comprehensive, step-by-step video courses.",
+                feat3_title: "Global Consulting", feat3_desc: "1-on-1 business coaching and web services to scale your brand internationally.",
+                shop_title: "Digital Library", shop_subtitle: "Premium eBooks to accelerate your growth.", btn_buy_now: "Buy Now",
+                starter_plan_title: "Starter Plan", starter_plan_price: "$20.00 / month", starter_plan_desc: "Subscribe today for unlimited access to all basic resources and community support.", btn_checkout_starter: "Checkout Subscription",
+                courses_title: "Online Training", courses_subtitle: "Master new skills with our expert-led video courses.", btn_enroll: "Enroll Now",
+                services_title: "Professional Services", services_subtitle: "Tailored solutions to elevate your brand globally.", btn_book_now: "Book Now",
+                about_title: "Our Story", mission_title: "Our Mission",
+                contact_title: "Get in Touch", contact_subtitle: "We'd love to hear from you. Reach out today.", btn_send: "Send Message",
+                login_subtitle: "Sign in to your account", btn_signin: "Sign In", lang_select: "Select Language"
+            },
+            fr: {
+                nav_home: "Accueil", nav_shop: "Boutique", nav_courses: "Formations", nav_services: "Services", nav_about: "À Propos", nav_contact: "Contact", nav_login: "Connexion",
+                hero_title: "De la Connaissance", hero_title_2: "Aux Revenus", hero_subtitle: "Libérez votre potentiel avec des livres numériques premium, des formations en ligne d'experts et des services de conseil de haut niveau.",
+                btn_buy_books: "Acheter Livres", btn_view_courses: "Voir Formations",
+                features_title: "Pourquoi Choisir RC MultiServices ?",
+                feat1_title: "Ressources Numériques Premium", feat1_desc: "Des eBooks de haute qualité conçus pour vous donner des idées commerciales concrètes.",
+                feat2_title: "Formation Vidéo d'Expert", feat2_desc: "Apprenez à votre rythme avec des cours vidéo complets et progressifs.",
+                feat3_title: "Consulting Global", feat3_desc: "Coaching 1-à-1 et services web pour développer votre marque à l'international.",
+                shop_title: "Bibliothèque Numérique", shop_subtitle: "Des eBooks premium pour accélérer votre croissance.", btn_buy_now: "Acheter",
+                starter_plan_title: "Plan Débutant", starter_plan_price: "20,00 $ / mois", starter_plan_desc: "Abonnez-vous aujourd'hui pour un accès illimité aux ressources de base et au support communautaire.", btn_checkout_starter: "S'abonner",
+                courses_title: "Formation en Ligne", courses_subtitle: "Maîtrisez de nouvelles compétences.", btn_enroll: "S'inscrire",
+                services_title: "Services Professionnels", services_subtitle: "Des solutions sur mesure pour élever votre marque.", btn_book_now: "Réserver",
+                about_title: "Notre Histoire", mission_title: "Notre Mission",
+                contact_title: "Contactez-Nous", contact_subtitle: "Nous serions ravis d'échanger avec vous.", btn_send: "Envoyer le Message",
+                login_subtitle: "Connectez-vous à votre compte", btn_signin: "Se Connecter", lang_select: "Choisir la Langue"
+            },
+            es: {
+                nav_home: "Inicio", nav_shop: "Tienda", nav_courses: "Cursos", nav_services: "Servicios", nav_about: "Nosotros", nav_contact: "Contacto", nav_login: "Acceder",
+                hero_title: "Del Conocimiento", hero_title_2: "A los Ingresos", hero_subtitle: "Libera tu potencial con libros digitales premium, cursos en línea de expertos y servicios de consultoría de primer nivel.",
+                btn_buy_books: "Comprar Libros", btn_view_courses: "Ver Cursos",
+                features_title: "¿Por Qué Elegir RC MultiServices?",
+                feat1_title: "Recursos Digitales Premium", feat1_desc: "eBooks de alta calidad diseñados para darte ideas de negocio accionables.",
+                feat2_title: "Formación en Video", feat2_desc: "Aprende a tu propio ritmo con cursos en video paso a paso.",
+                feat3_title: "Consultoría Global", feat3_desc: "Coaching 1 a 1 y servicios web para escalar tu marca internacionalmente.",
+                shop_title: "Biblioteca Digital", shop_subtitle: "eBooks premium para acelerar tu crecimiento.", btn_buy_now: "Comprar Ahora",
+                starter_plan_title: "Plan Básico", starter_plan_price: "$20.00 / mes", starter_plan_desc: "Suscríbase hoy para tener acceso ilimitado a recursos básicos y soporte comunitario.", btn_checkout_starter: "Suscribirse",
+                courses_title: "Formación en Línea", courses_subtitle: "Domina nuevas habilidades con nuestros cursos.", btn_enroll: "Inscribirse",
+                services_title: "Servicios Profesionales", services_subtitle: "Soluciones a medida para elevar tu marca globalmente.", btn_book_now: "Reservar Ahora",
+                about_title: "Nuestra Historia", mission_title: "Nuestra Misión",
+                contact_title: "Ponte en Contacto", contact_subtitle: "Nos encantaría escucharte. Contáctanos hoy.", btn_send: "Enviar Mensaje",
+                login_subtitle: "Inicia sesión en tu cuenta", btn_signin: "Iniciar Sesión", lang_select: "Seleccionar Idioma"
+            },
+            ht: {
+                nav_home: "Akèy", nav_shop: "Boutik", nav_courses: "Kou", nav_services: "Sèvis", nav_about: "Apwopo", nav_contact: "Kontak", nav_login: "Konekte",
+                hero_title: "Soti nan Konesans", hero_title_2: "Rive nan Lajan", hero_subtitle: "Dekouvri potansyèl ou ak liv dijital kalite, kou sou entènèt ak ekspè, epi sèvis konsiltasyon pou biznis nan nivo entènasyonal.",
+                btn_buy_books: "Achte Liv", btn_view_courses: "Gade Kou",
+                features_title: "Poukisa Chwazi RC MultiServices?",
+                feat1_title: "Resous Dijital Kalite", feat1_desc: "Liv ak gid ki fèt pou ba ou bon estrateji pou biznis ou.",
+                feat2_title: "Fòmasyon Videyo ak Ekspè", feat2_desc: "Aprann nan pwòp vitès ou ak kou videyo byen detaye.",
+                feat3_title: "Konsiltasyon Global", feat3_desc: "Koutchin 1-a-1 ak sèvis entènèt pou grandi mak ou toupatou.",
+                shop_title: "Bibliyotèk Dijital", shop_subtitle: "Liv premium pou akselere kwasans ou.", btn_buy_now: "Achte Kounye a",
+                starter_plan_title: "Plan Debitan", starter_plan_price: "$20.00 / mwa", starter_plan_desc: "Abòne jodi a pou w ka gen aksè ak tout resous de baz nou yo epi jwenn sipò nan kominote a.", btn_checkout_starter: "Abòne Kounye a",
+                courses_title: "Fòmasyon sou Entènèt", courses_subtitle: "Aprann nouvo konpetans ak kou videyo nou yo.", btn_enroll: "Enskri Kounye a",
+                services_title: "Sèvis Pwofesyonèl", services_subtitle: "Solisyon ki fèt pou fè mak ou briye.", btn_book_now: "Rezève Kounye a",
+                about_title: "Istwa Nou", mission_title: "Misyon Nou",
+                contact_title: "Kontakte Nou", contact_subtitle: "Nou ta renmen tande w. Ekri nou jodi a.", btn_send: "Voye Mesaj",
+                login_subtitle: "Konekte nan kont ou", btn_signin: "Konekte", lang_select: "Chwazi Lang"
+            }
+        };
+
+        function setLanguage(langCode) {
+            const t = translations[langCode];
+            if(!t) return;
+            
+            // Update displayed language in nav
+            document.getElementById('current-lang').innerText = langCode.toUpperCase();
+            
+            // Traverse DOM and update text
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (t[key]) {
+                    el.innerText = t[key];
+                }
+            });
+        }
+
+        // --- 3. Payment / Checkout Logic (E-Books One-time Payment) ---
+        async function handleCheckout(productName, price) {
+            // Montre mesaj Pasyante a avan nou kòmanse
+            const loadingOverlay = document.getElementById('loading-overlay');
+            loadingOverlay.style.display = 'flex';
+
+            try {
+                // UPDATE VERCEL LINK HERE
+                const response = await fetch("https://rc-backend-sigma.vercel.app/api/payment/create-checkout-session", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        items: [
+                            { name: productName, price: price, quantity: 1 }
+                        ]
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Sèvè a reponn ak yon erè: ${response.status}`);
+                }
+                
+                const session = await response.json();
+                
+                // Si gen yon lyen pou peye, redije kliyan an la
+                if (session && session.url) {
+                    window.location.href = session.url;
+                } else {
+                    loadingOverlay.style.display = 'none';
+                    alert("Erè: Peman an pa t' kapab inisye. Tanpri eseye ankò.");
+                }
+            } catch (error) {
+                loadingOverlay.style.display = 'none';
+                console.error("Erè pandan peman an:", error);
+                
+                // Kapte erè "Failed to fetch"
+                if (error.message.includes("Failed to fetch") || error.name === "TypeError") {
+                    alert(`PWOBLEM KONEKSYON: \n\nBackend ou a pa otorize sit Netlify la kominike ak li (Pwoblèm CORS). Oubyen tou, sèvè a kapab ap dòmi. Tanpri verifye kòd Backend ou an.`);
+                } else {
+                    alert("Gen yon pwoblèm ak sèvè a. Tanpri eseye ankò pita.\n" + error.message);
+                }
+            }
+        }
+
+        // Initialize defaults on load
+        window.onload = () => {
+            navigate('home');
+            // Highlight home nav initially
+            document.querySelector('.nav-link').classList.add('text-brand-gold');
+        };
+
+    </script>
+</body>
+</html>
